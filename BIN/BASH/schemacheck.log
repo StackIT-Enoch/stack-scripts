@@ -1,0 +1,18 @@
+
+SQL*Plus: Release 12.1.0.2.0 Production on Wed Apr 8 10:27:32 2026
+
+Copyright (c) 1982, 2014, Oracle.  All rights reserved.
+
+Last Successful login time: Wed Apr 08 2026 10:26:55 -04:00
+
+Connected to:
+Oracle Database 12c Enterprise Edition Release 12.1.0.2.0 - 64bit Production
+With the Partitioning, OLAP, Advanced Analytics and Real Application Testing options
+
+SQL> 
+USERNAME
+--------------------------------------------------------------------------------
+STACK_AYA_JAN26_ENOCH
+
+SQL> Disconnected from Oracle Database 12c Enterprise Edition Release 12.1.0.2.0 - 64bit Production
+With the Partitioning, OLAP, Advanced Analytics and Real Application Testing options
