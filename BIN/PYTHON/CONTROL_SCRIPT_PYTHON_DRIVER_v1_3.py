@@ -1,15 +1,33 @@
 #!/usr/bin/python
 
 import STACK_MODULES as sm
-import os
-import sys
+import os,sys
 
-arg_count=len(sys.argv) - 1
-if arg_count < 1:
-	print("This script has %s number of comand line args" %(arg_count))
-	print("exiting this script")
-	exit ()
+# Functions dictionary
+FUNCTIONS={
+	"backup_f_d": {"func": sm.backup_f_d, "args": 2}
+}
 
-src,dst=sys.argv[1],sys.argv[2]
+# Check if function name and arguments are provided
+if len(sys.argv) < 2 or sys.argv[1] not in FUNCTIONS:
+	print("Usage: {} <function_name> <args>" .format(sys.argv[0]))
+	print("Available functions:")
+	for func in FUNCTIONS:
+		print(func)
+	exit(1)
 
-sm.backup_f_d(src,dst)
+# Get the function arguments
+func_args=sys.argv[2:]
+num_args=FUNCTIONS[sys.argv[1]]["args"]
+
+if len(func_args) != num_args:
+	print("Function {} requires {} arguments!" .format(sys.argv[1], num_args))
+	print("Usage: {} <function_name> <args>" .format(sys.argv[0]))
+	exit(1)
+
+# Call the function
+try:
+	FUNCTIONS[sys.argv[1]]["func"](*func_args)
+except:
+	print("Error occurred while calling function {}!" .format(sys.argv[1]))
+	exit(1)
