@@ -1,3 +1,4 @@
 .git/
 *.pem
 *.ppk
+.deploy.sh
