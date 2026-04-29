@@ -5,7 +5,7 @@ DEST_PATH="/home/oracle/scripts/practicedir_eno_jan26/BIN"
 CODE_LANG=$1
 CODE_FILES=$2
 
-echo "${CODE_FILES}" > /c/devops/app/tmp/deploy_files.txt
+echo "${CODE_FILES}" > ~/devops/app/tmp/deploy_files.txt
 echo
 
 echo "--- NOTE: This script will deploy code to $DEST_SERV ---"
