@@ -6,21 +6,24 @@ import shutil
 def backup_f_d(a,b):
 	print("Copying {} to {}...\n" .format(a,b))
 
-	if os.path.isfile(a):
-		new_path=shutil.copy2(a,b)
-	else:
-		if os.path.isdir(os.path.join(b,a)):
-			os.system('rm -r {}' .format(os.path.join(b,a),))
-
-		new_path=shutil.copytree(a,os.path.join(b,a))
+	try:
+		if os.path.isfile(a):
+			shutil.copy2(a,b)
+		else:
+			dst_path=os.path.join(b,os.path.basename(a))
+			if os.path.isdir(dst_path):
+				shutil.rmtree(dst_path)
+			shutil.copytree(a,dst_path)
+	except Exception as e:
+		print("Error occurred while copying {} to {}: {}!" .format(a,b,e))
+		exit(1)
 
 	print("Copied {} to {}!\n" .format(a,b))
 	print("Showing contents of {}" .format(b))
-	os.system('ls -ltr {}' .format(b))
+	os.system('ls -ltr {}'.format(b))
 
 def backup_db(RUNNER,DBNAME,SCHEMA,DIRECTORY):	
 	# Variable definitions
-	DATAPUMP="/backup/AWSJAN26/DATAPUMP"
 	dumpfile="expdp_{}_{}.dmp" .format(SCHEMA,RUNNER)
 	logfile="expdp_{}_{}.log" .format(SCHEMA,RUNNER)
 	parfile="expdp_{}_{}.par" .format(SCHEMA,RUNNER)
@@ -64,16 +67,16 @@ DIRECTORY={}""".format(dumpfile,logfile,SCHEMA,DIRECTORY)
 	fh.write("{}".format(par_content))
 	fh.close()
 
-	try:
-		ENVFILE="/home/oracle/scripts/oracle_env_{}.sh".format(DBNAME)
-		os.system("source {} && expdp parfile={}".format(ENVFILE,parfile))
-	except:
+	# Run expdp command with par file
+	ENVFILE="/home/oracle/scripts/oracle_env_{}.sh".format(DBNAME)
+	if os.system("source {} && expdp parfile={}".format(ENVFILE,parfile)) != 0:
 		print("Error occurred while running expdp command!")
 		exit(1)
 
 	print("")
 	print("Database backup completed!")
 
+# Main function to prevent direct execution of this module
 if __name__=="__main__":
 	print("This is a module. Import it via the driver script.")
 	exit(1)
