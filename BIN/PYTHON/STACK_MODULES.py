@@ -32,13 +32,13 @@ def backup_db(RUNNER,DBNAME,SCHEMA,DIRECTORY):
 		exit(1)
 
 	# Check if database is running
-	if os.system("ps -ef | grep pmon | grep -q {}" .format(DBNAME)) != 0:
+	if os.system("ps -ef | grep -q pmon | grep -q {}" .format(DBNAME)) != 0:
 		print("Database {} is not running on this server!" .format(DBNAME))
 		print("Exiting...")
 		exit(1)
 
 	# Check if database is open
-	os.system("""sqlplus -s / as sysdba << 'EOF'
+	os.system("""sqlplus -s /@enoch_apexdb << 'EOF'
 spool dbcheck.log
 select status from v$instance;
 spool off
@@ -53,20 +53,20 @@ EOF""")
 	print("Backing up database {} for schema {}...\n" .format(DBNAME,SCHEMA))
 
 	# Describe par file content
-	par_content="""USERID=stack_temp/stackinc
+	par_content="""USERID=/@enoch_apexdb
 DUMPFILE={}
 LOGFILE={}
 SCHEMAS={}
-DIRECTORY={}""" .format(dumpfile,logfile,SCHEMA,DIRECTORY)
+DIRECTORY={}""".format(dumpfile,logfile,SCHEMA,DIRECTORY)
 
 	# Write dynamically into par file
 	fh=open("{}".format(parfile),'w+')
-	fh.write("{}" .format(par_content))
+	fh.write("{}".format(par_content))
 	fh.close()
 
 	try:
-		ENVFILE="/home/oracle/scripts/oracle_env_{}.sh" .format(DBNAME)
-		os.system("source {} && expdp parfile={}" .format(ENVFILE,parfile))
+		ENVFILE="/home/oracle/scripts/oracle_env_{}.sh".format(DBNAME)
+		os.system("source {} && expdp parfile={}".format(ENVFILE,parfile))
 	except:
 		print("Error occurred while running expdp command!")
 		exit(1)
