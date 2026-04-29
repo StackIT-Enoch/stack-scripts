@@ -1,7 +1,6 @@
 #!/usr/bin/python
 
 import os
-import sys
 import shutil
 
 def backup_f_d(a,b):
@@ -11,7 +10,7 @@ def backup_f_d(a,b):
 		new_path=shutil.copy2(a,b)
 	else:
 		if os.path.isdir(os.path.join(b,a)):
-			os.system('rm -r {}' .format(os.path.join(b,a),b))
+			os.system('rm -r {}' .format(os.path.join(b,a),))
 
 		new_path=shutil.copytree(a,os.path.join(b,a))
 
@@ -19,12 +18,62 @@ def backup_f_d(a,b):
 	print("Showing contents of {}" .format(b))
 	os.system('ls -ltr {}' .format(b))
 
-if __name__=="__main__":
-	arg_count=len(sys.argv) - 1
-	if arg_count < 2:
-		print("Usage: {} <src> <dst>" .format(sys.argv[0]))
-		exit()
+def backup_db(RUNNER,DBNAME,SCHEMA,DIRECTORY):	
+	# Variable definitions
+	DATAPUMP="/backup/AWSJAN26/DATAPUMP"
+	dumpfile="expdp_{}_{}.dmp" .format(SCHEMA,RUNNER)
+	logfile="expdp_{}_{}.log" .format(SCHEMA,RUNNER)
+	parfile="expdp_{}_{}.par" .format(SCHEMA,RUNNER)
 
-	src=sys.argv[1]
-	dst=sys.argv[2]
-	backup_f_d(src,dst)
+	# Check if database exists
+	if os.system("grep -q {} /etc/oratab" .format(DBNAME)) != 0:
+		print("Database {} not found on this server!" .format(DBNAME))
+		print("Exiting...")
+		exit(1)
+
+	# Check if database is running
+	if os.system("ps -ef | grep pmon | grep -q {}" .format(DBNAME)) != 0:
+		print("Database {} is not running on this server!" .format(DBNAME))
+		print("Exiting...")
+		exit(1)
+
+	# Check if database is open
+	os.system("""sqlplus -s / as sysdba << 'EOF'
+spool dbcheck.log
+select status from v$instance;
+spool off
+exit;
+EOF""")
+	if os.system("grep -q OPEN dbcheck.log") != 0:
+		print("Database {} is not open!" .format(DBNAME))
+		print("Exiting...")
+		exit(1)
+
+	print("Database {} is running and open on this server!\n" .format(DBNAME))
+	print("Backing up database {} for schema {}...\n" .format(DBNAME,SCHEMA))
+
+	# Describe par file content
+	par_content="""USERID=stack_temp/stackinc
+DUMPFILE={}
+LOGFILE={}
+SCHEMAS={}
+DIRECTORY={}""" .format(dumpfile,logfile,SCHEMA,DIRECTORY)
+
+	# Write dynamically into par file
+	fh=open("{}".format(parfile),'w+')
+	fh.write("{}" .format(par_content))
+	fh.close()
+
+	try:
+		ENVFILE="/home/oracle/scripts/oracle_env_{}.sh" .format(DBNAME)
+		os.system("source {} && expdp parfile={}" .format(ENVFILE,parfile))
+	except:
+		print("Error occurred while running expdp command!")
+		exit(1)
+
+	print("")
+	print("Database backup completed!")
+
+if __name__=="__main__":
+	print("This is a module. Import it via the driver script.")
+	exit(1)
