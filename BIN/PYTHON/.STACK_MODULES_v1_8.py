@@ -7,18 +7,33 @@ import shutil
 
 ts=dt.now().strftime("%Y-%m-%d_%H-%M-%S")
 
-def gzipp(a):
+def gzipp(a,b):
 	print("Compressing {}...\n" .format(a))
 
 	try:
-		base,ext=os.path.splitext(a)
-		gzipp_file='{}_{}{}.gz'.format(base, ts, ext)
-		with open(a, 'rb') as f_in:
-			with gzip.open(gzipp_file, 'wb') as f_out:
-				shutil.copyfileobj(f_in, f_out)
-		os.remove(a)
-		
-		print("Compressed {} to {}!\n" .format(a,gzipp_file))
+		if b == "zip":
+			base,ext=os.path.splitext(a)
+			gzipp_file='{}_{}{}.gz'.format(base, ts, ext)
+			with open(a, 'rb') as f_in:
+				with gzip.open(gzipp_file, 'wb') as f_out:
+					shutil.copyfileobj(f_in, f_out)
+			os.remove(a)
+
+			print("Compressed {} to {}!\n" .format(a,gzipp_file))
+
+		elif b == "unzip":
+			base,ext=os.path.splitext(a)
+			gunzipp_file='{}'.format(base)
+			with gzip.open(a, 'rb') as f_in:
+				with open(gunzipp_file, 'wb') as f_out:
+					shutil.copyfileobj(f_in, f_out)
+			os.remove(a)
+			
+			print("Decompressed {} to {}!\n" .format(a,gunzipp_file))
+
+		else:
+			print("Invalid option. Use 'zip' to compress and 'unzip' to decompress.")
+			exit(1)
 
 	except Exception as e:
 		print("Error occurred while compressing {}: {}".format(a, e))

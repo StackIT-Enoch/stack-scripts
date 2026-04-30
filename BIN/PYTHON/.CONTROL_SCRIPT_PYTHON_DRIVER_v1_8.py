@@ -15,9 +15,10 @@ def prompts(function):
 	if function == "gzipp":
 		# Prompt for args
 		filename=input("Enter filename to compress: ")
-
+		option=input("Enter option (zip/unzip): ")
+		
 		# Call the function
-		sm.gzipp(filename)
+		sm.gzipp(filename, option)
 
 	elif function == "backup_f_d":
 		# Prompt for args
@@ -66,15 +67,15 @@ else:
 	# Call the function
 	try:
 		function=sys.argv[1]
-		
+
 		if function == "gzipp":
-			if len(sys.argv) != 3:
-				print("Usage: {} gzipp <filename>".format(sys.argv[0]))
+			if len(sys.argv) != 4:
+				print("Usage: {} gzipp <filename> <option>".format(sys.argv[0]))
 				prompts(function)
 			else:
 				# Call the function
-				print("Calling gzipp with filename: {}...".format(sys.argv[2]))
-				sm.gzipp(sys.argv[2])
+				print("Calling gzipp with filename: {} and option: {}...".format(sys.argv[2], sys.argv[3]))
+				sm.gzipp(sys.argv[2], sys.argv[3])
 
 		elif function == "backup_f_d":
 			if len(sys.argv) != 4:
