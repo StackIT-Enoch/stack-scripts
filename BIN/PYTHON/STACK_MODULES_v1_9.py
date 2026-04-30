@@ -111,6 +111,8 @@ DIRECTORY={}""".format(DBNAME.lower(),SCHEMA,dumpfile,logfile,DIRECTORY)
 		print("Error occurred while running expdp command!")
 		exit(1)
 
+	gzipp(parfile,"zip")
+
 	print("")
 	print("Database backup completed!")
 
@@ -147,6 +149,10 @@ EOF""".format(DBNAME.lower()))
 	print("Database {} is running and open on this server!\n" .format(DBNAME))
 	print("Backing up database {} for schema {}...\n" .format(DBNAME,SCHEMA))
 
+	# Make code work regardless of whether zip file is provided...
+	# ...with full path or just the name
+	SRC_DATAPUMP=os.path.dirname(ZIPFILE)
+	os.chdir(SRC_DATAPUMP)
 	# Unzip the dump file
 	DUMPFILE=gzipp(ZIPFILE,"unzip")
 
