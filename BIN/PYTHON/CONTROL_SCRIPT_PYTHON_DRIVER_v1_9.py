@@ -44,7 +44,7 @@ def prompts(function):
 		dbname=input("Enter database name: ")
 		schema=input("Enter schema name: ")
 		directory=input("Enter directory name: ")
-		zipfile=input("Enter zip file name: ")
+		zipfile=input("Enter zip file name/path: ")
 
 		# Call the function
 		sm.import_db(runner, dbname, schema, directory, zipfile)
