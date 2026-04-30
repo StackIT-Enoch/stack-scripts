@@ -19,10 +19,8 @@ echo "Deploying from current branch: $BRANCH"
 if [[ $BRANCH == "master" || $BRANCH == "development" ]]; then
     echo "Warning: You can only deploy from feature branches. \
     Please switch to a feature branch before deploying."
+    exit 1
 fi
-read -p "Continue? (y/n) " preview
-[[ $preview == "y" ]] || exit 1
-echo
 
 files_to_sync=""
 for file in $CODE_FILES; do
@@ -55,6 +53,4 @@ rsync -avzic --delete \
     -e "ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa" \
     ${files_to_sync} ${DEST_SERV}:${DEST_PATH}/${CODE_LANG^^}/
 
-echo "Verifying deployment..."
-ssh ${DEST_SERV} "ls -ltra ${DEST_PATH}/${CODE_LANG^^}/"
-echo "--- Deployment complete. ---"
+echo "Deployment complete!"
