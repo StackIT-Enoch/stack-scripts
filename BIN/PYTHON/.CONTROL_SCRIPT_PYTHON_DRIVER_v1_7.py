@@ -62,7 +62,7 @@ else:
 		if function == "backup_f_d":
 			if len(sys.argv) != 4:
 				print("Usage: {} backup_f_d <source> <destination>".format(sys.argv[0]))
-				prompts()
+				prompts(function)
 			else:
 				# Call the function
 				print("Calling backup_f_d with source: {} and destination: {}...".format(sys.argv[2], sys.argv[3]))
@@ -71,7 +71,7 @@ else:
 		elif function == "backup_db":
 			if len(sys.argv) != 6:
 				print("Usage: {} backup_db <RUNNER> <DBNAME> <SCHEMA> <DIRECTORY>".format(sys.argv[0]))
-				prompts()
+				prompts(function)
 			else:
 				# Call the function
 				print("Calling backup_db with the following: {}, {}, {}, {}".format(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]))
@@ -80,7 +80,7 @@ else:
 		else:
 			print("Cannot find {} in FUNCTIONS. Exiting...".format(sys.argv[1]))
 			usage()
-			prompts()
+			prompts(function)
 			exit(1)
 
 	except Exception as e:
