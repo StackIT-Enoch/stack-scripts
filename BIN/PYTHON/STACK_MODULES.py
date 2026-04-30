@@ -20,7 +20,6 @@ def backup_f_d(a,b):
 
 def backup_db(RUNNER,DBNAME,SCHEMA,DIRECTORY):	
 	# Variable definitions
-	DATAPUMP="/backup/AWSJAN26/DATAPUMP"
 	dumpfile="expdp_{}_{}.dmp" .format(SCHEMA,RUNNER)
 	logfile="expdp_{}_{}.log" .format(SCHEMA,RUNNER)
 	parfile="expdp_{}_{}.par" .format(SCHEMA,RUNNER)
