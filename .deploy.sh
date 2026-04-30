@@ -9,7 +9,7 @@ echo "${CODE_FILES}" > ~/devops/app/tmp/deploy_files.txt
 echo
 
 echo "--- NOTE: This script will deploy code to $DEST_SERV ---"
-echo "Path: $DEST_PATH/$CODE_LANG^^/"
+echo "Path: $DEST_PATH/${CODE_LANG^^}/"
 echo "## Make sure that you are deploying ONLY files you have touched. ##"
 echo "If you are unsure, please review the list of files to be deployed and confirm before proceeding."
 echo
@@ -26,7 +26,7 @@ echo
 
 files_to_sync=""
 for file in $CODE_FILES; do
-    file_path="../$CODE_LANG^^/$file"
+    file_path="../${CODE_LANG^^}/$file"
     if [[ ! -f ${file_path} ]]; then
         echo "Error: File ${file_path} does not exist."
         exit 1
@@ -44,7 +44,7 @@ echo "Dry running to show what would be deployed..."
 echo "The following file(s) will be deployed:"
 rsync -avzic --delete --dry-run \
     -e "ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa" \
-    ${files_to_sync} ${DEST_SERV}:${DEST_PATH}/$CODE_LANG^^/
+    ${files_to_sync} ${DEST_SERV}:${DEST_PATH}/${CODE_LANG^^}/
 echo
 
 echo "Please confirm that only the intended files are being deployed."
@@ -53,8 +53,8 @@ read -p "Continue with deployment? (y/n) " deploy_ok
 echo "Deploying to onprem.stack-clixx.com..."
 rsync -avzic --delete \
     -e "ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa" \
-    ${files_to_sync} ${DEST_SERV}:${DEST_PATH}/$CODE_LANG^^/
+    ${files_to_sync} ${DEST_SERV}:${DEST_PATH}/${CODE_LANG^^}/
 
 echo "Verifying deployment..."
-ssh ${DEST_SERV} "ls -ltr ${DEST_PATH}/$CODE_LANG^^/"
+ssh ${DEST_SERV} "ls -ltra ${DEST_PATH}/${CODE_LANG^^}/"
 echo "--- Deployment complete. ---"
