@@ -111,7 +111,7 @@ DIRECTORY={}""".format(DBNAME.lower(),SCHEMA,dumpfile,logfile,DIRECTORY)
 		print("Error occurred while running expdp command!")
 		exit(1)
 
-	gzipp(parfile,"zip")
+	gzipp(dumpfile,"zip")
 
 	print("")
 	print("Database backup completed!")
