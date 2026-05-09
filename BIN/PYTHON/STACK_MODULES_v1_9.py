@@ -38,7 +38,10 @@ def gzipp(a,b):
 			exit(1)
 
 	except Exception as e:
-		print("Error occurred while {} {}: {}".format("compressing" if b == "zip" else "decompressing", a, e))
+		if b == "zip":
+			print("Error occurred while compressing {}: {}".format(a, e))
+		elif b == "unzip":
+			print("Error occurred while decompressing {}: {}".format(a, e))
 		exit(1)
 
 def backup_f_d(a,b):
