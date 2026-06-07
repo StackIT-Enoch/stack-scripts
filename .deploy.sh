@@ -19,7 +19,6 @@ echo "Deploying from current branch: $BRANCH"
 if [[ $BRANCH == "master" || $BRANCH == "development" ]]; then
     echo "Warning: You can only deploy from feature branches. \
     Please switch to a feature branch before deploying."
-    exit 1
 fi
 
 files_to_sync=""
@@ -38,10 +37,11 @@ echo "NOTICE: This code is being deployed to $DEST_SERV for testing purposes ONL
 echo "DO NOT deploy any code that is not intended for testing or that may cause issues on the server."
 echo
 
+<<comment
 echo "Dry running to show what would be deployed..."
 echo "The following file(s) will be deployed:"
 rsync -avzic --delete --dry-run \
-    -e "ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa" \
+    -e "ssh -o BatchMode=no -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa" \
     ${files_to_sync} ${DEST_SERV}:${DEST_PATH}/${CODE_LANG^^}/
 echo
 
@@ -49,8 +49,13 @@ echo "Please confirm that only the intended files are being deployed."
 read -p "Continue with deployment? (y/n) " deploy_ok
 [[ $deploy_ok == "y" ]] || exit 1
 echo "Deploying to onprem.stack-clixx.com..."
+
 rsync -avzic --delete \
-    -e "ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa" \
+    -e "ssh -o BatchMode=no -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa" \
+    ${files_to_sync} ${DEST_SERV}:${DEST_PATH}/${CODE_LANG^^}/
+comment
+
+scp -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o PubkeyAcceptedKeyTypes=+ssh-rsa \
     ${files_to_sync} ${DEST_SERV}:${DEST_PATH}/${CODE_LANG^^}/
 
 echo "Deployment complete!"

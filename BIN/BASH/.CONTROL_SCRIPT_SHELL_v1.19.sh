@@ -1,5 +1,12 @@
 #!/bin/bash
 
+readonly ALL_SUCCESS=0
+readonly SCP_FAILURE=1
+readonly BACKUP_FAILURE=1
+readonly DISK_LIMIT=2
+readonly DB_STATUS_ERR=3
+readonly MIGRATION_FAILURE=1
+
 ENV_SECRETS="/home/oracle/scripts/practicedir_eno_jan26/BIN/BASH/.env_secrets.sh"
 # Source env_cloud secrets file
 if [[ -f ${ENV_SECRETS} ]]
@@ -12,6 +19,45 @@ else
 fi
 
 #Function declaration
+SNS_NOTIF()
+{
+    local exit_code=$1
+    local function=$2
+    local RUNNER=$3
+	local profile="stack_prog_enoch"
+    local sns_command="aws sns publish --topic-arn arn:aws:sns:us-east-1:524558748095:onprem-notif"
+
+    declare -A SUCCESS_MSG=(
+        [BACKUP_F_D]="File and directory backup completed successfully for ${RUNNER}."
+        [DISK_UTILIZATION]="Disk utilization check passed for ${RUNNER}."
+        [DATABASE_BACKUP]="Database backup completed successfully for ${RUNNER}."
+        [DATABASE_IMPORT]="Database import completed successfully for ${RUNNER}."
+        [LOCAL_MIGRATION]="Local migration completed successfully for ${RUNNER}."
+        [CLOUD_MIGRATION]="Cloud migration completed successfully for ${RUNNER}."
+        [CLEANUP]="Cleanup completed successfully for ${RUNNER}."
+    )
+
+    declare -A FAILURE_MSG=(
+        [BACKUP_F_D]="File and directory backup FAILED for ${RUNNER}"
+        [DISK_UTILIZATION]="Disk utilization check FAILED for ${RUNNER}"
+        [DATABASE_BACKUP]="Database backup FAILED for ${RUNNER}"
+        [DATABASE_IMPORT]="Database import FAILED for ${RUNNER}"
+        [LOCAL_MIGRATION]="Local migration FAILED for ${RUNNER}"
+        [CLOUD_MIGRATION]="Cloud migration FAILED for ${RUNNER}"
+        [CLEANUP]="Cleanup FAILED for ${RUNNER}. "
+    )
+
+    if [[ $exit_code -gt 0 ]]; then
+        local subject="ALERT: [${RUNNER}] ${function} FAILED!"
+        local message="${FAILURE_MSG[$function]}"
+    else
+        local subject="INFO: [${RUNNER}] ${function} completed successfully!"
+        local message="${SUCCESS_MSG[$function]}"
+    fi
+
+    ${sns_command} --profile $profile --subject "$subject" --message "$message at $(date)."
+}
+
 SCP()
 {
    # Assign to env variables
@@ -44,11 +90,7 @@ SCP()
 			if [ ${ON_PREM_EX} -ne 0 ]
 			then
             echo "Secure copy Skipped One or More Files! !"
-				mailx -s "WARNING: [${RUNNER}] Secure Copy Skip Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Secure Copy of ${SRC} to ${DST_USER}@${DST_SERV} at path: ${DST_PATH} skipped some files!
-EOF
+				SNS_NOTIF ${SCP_FAILURE} "SCP" "${RUNNER}"
          else
             echo "Secure copy SUCCESSFUL!"
          fi
@@ -59,11 +101,7 @@ EOF
          if ! scp -r -o HostKeyAlgorithms=+ssh-rsa "${SRC}" "${DST_USER}"@"${DST_SERV}":"${DST_PATH}"
 			then
              echo "Secure copy FAILED!"
-            mailx -s "WARNING: [${RUNNER}] Secure Copy Failure Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Secure Copy of ${SRC} to ${DST_USER}@${DST_SERV} at path: ${DST_PATH} FAILED!
-EOF
+            SNS_NOTIF ${SCP_FAILURE} "SCP" "${RUNNER}"
          else
              echo "Secure copy SUCCESSFUL!"
          fi
@@ -102,11 +140,7 @@ BACKUP_F_D()
       if [ $? -ne 0 ]
       then
          echo "Directory copy FAILED!"
-         mailx -s "WARNING: [${RUNNER}] File/Directory Copy Failure Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-File/Directory  Copy of ${SRC} to ${BACKUP_DIR}/backup_dir FAILED!
-EOF
+         SNS_NOTIF ${BACKUP_FAILURE} "BACKUP_F_D" "${RUNNER}"
       else
          echo "Directory copy SUCCESSFUL!"
       fi
@@ -119,11 +153,7 @@ EOF
       if [ $? -ne 0 ]
       then
          echo "File copy FAILED!"
-         mailx -s "WARNING: [${RUNNER}] File/Directory Copy Failure Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-File/Directory  Copy of ${SRC} to ${BACKUP_DIR}/backup_file FAILED!
-EOF
+         SNS_NOTIF ${BACKUP_FAILURE} "BACKUP_F_D" "${RUNNER}"
       else
          echo "File copy SUCCESSFUL!"
       fi
@@ -170,12 +200,7 @@ DISK_UTILIZATION()
 		then
 			echo "WARNING: ${disk} utilization is ${disk_check}% (threshold: ${THRESHOLD}%)"
 			echo "Sending alert to DevOps distro..."
-			mailx -s "Alert: [${RUNNER}] Disk Utilization Exceeded!" ${stack_email} <<EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Disk Utilization on ${disk} is ${disk_check}
-${disk} utilization has exceeded threshold: ${THRESHOLD}%
-EOF
+			SNS_NOTIF ${DISK_LIMIT} "DISK_UTILIZATION" "${RUNNER}"
 			return 1
 		fi
 	done
@@ -297,19 +322,11 @@ comment
 		if [ $? -eq 3 ] 
 		then
 			echo "expdp FAILED"
-			mailx -s "WARNING: [${RUNNER}] Database Backup Failure Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Database backup of ${lst_schema} from ${DB_NAME} into ${DUMP_FILE} failed!
-EOF
+			SNS_NOTIF ${BACKUP_FAILURE} "DATABASE_BACKUP" "${RUNNER}"
 			exit 1
 		else
 			echo "expdp SUCCEEDED"
-		mailx -s "SUCCESS: [${RUNNER}] Database Backup Success Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Database backup of ${lst_schema} from ${DB_NAME} into ${DUMP_FILE} succeeded!
-EOF
+			SNS_NOTIF ${ALL_SUCCESS} "DATABASE_BACKUP" "${RUNNER}"
 		fi
 		echo
 
@@ -336,11 +353,7 @@ EOF
 		then
 			echo "Failed with exit code: ${TAR_EX}"
 			echo "Unable to archive this backup. Check logs: ${LOG_FILE}"
-			mailx -s "WARNING: [${RUNNER}] EXPDP Dump Archive Failure Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Archiving of ${DUMP_FILE} has failed for the database backup of ${lst_schema} to ${DB_NAME}
-EOF
+			SNS_NOTIF ${BACKUP_FAILURE} "DATABASE_BACKUP" "${RUNNER}"
 			exit 1
 		else
 			echo "Successfully zipped archived backup."
@@ -469,11 +482,7 @@ comment
     	if ( ! tar -xzvf ${DATA_PUMP}/${SRC_DB}/${TAR_FILE} -C ${DATA_PUMP}/${DEST_DB} ${DUMP_FILE} )
     	then
       	echo "Unable to extract files!"
-      	mailx -s "WARNING: [${RUNNER}] EXPDP Dump Extract Failure Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Extraction of ${TAR_FILE} has failed for the database import of ${lst_schema} to ${DEST_DB}
-EOF
+      	SNS_NOTIF ${MIGRATION_FAILURE} "DATABASE_IMPORT" "${RUNNER}"
       	exit 1
     	else
       	echo "Successfully extracted dump file."
@@ -497,18 +506,10 @@ EOF
 		if (( $? == 0 || $? == 5 ))
 		then
 			echo "impdp succeeded or completed with warnings. Check log: ${IMPDP_LOG_PATH}"
-         mailx -s "WARNING: [${RUNNER}] Database Import Completed With Warnings" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Database import of ${SCHEMA} from ${SRC_DB} : [${DUMP_FILE}] into ${SCHEMA}_${RUNNER} in ${DEST_DB} completed with warnings.
-EOF
+         SNS_NOTIF ${ALL_SUCCESS} "DATABASE_IMPORT" "${RUNNER}"
 		else
 			echo "impdp FAILED"
-         mailx -s "WARNING: [${RUNNER}] Database Import Failure Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Database import of ${SCHEMA} from ${SRC_DB} : [${DUMP_FILE}] into ${SCHEMA}_${RUNNER} in ${DEST_DB} has failed
-EOF
+         SNS_NOTIF ${MIGRATION_FAILURE} "DATABASE_IMPORT" "${RUNNER}"
          exit 1
 		fi
 
@@ -783,20 +784,12 @@ SCRIPTEOF
 	if (( ${SSH_EX} == 0 || ${SSH_EX} == 5 ))
 	then
 		echo "impdp succeeded or completed with warnings."
-		mailx -s "WARNING: [${RUNNER}] Database Import Completed With Warnings" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Database import from ${SRC_DB} into ${DEST_DB} in ${DEST_SERV} completed with warnings.
-EOF
-		# Reconnect to the server and 
+		SNS_NOTIF ${ALL_SUCCESS} "CLOUD_MIGRATION" "${RUNNER}"
+		# Reconnect to the server and
 		ssh -i ${pem_key} ${DEST_USER}@${DEST_SERV} "cd ${prac_dir} && mv ${remote_script} ${temp_dir}/.${remote_script}"
 	else
 		echo "impdp FAILED"
-		mailx -s "WARNING: [${RUNNER}] Database Import Failure Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Database import from ${SRC_DB} into ${DEST_DB} in ${DEST_SERV} has failed
-EOF
+		SNS_NOTIF ${MIGRATION_FAILURE} "CLOUD_MIGRATION" "${RUNNER}"
 		exit 1
 	fi
 	
@@ -828,11 +821,7 @@ CLEANUP()
          if ( ! find . -maxdepth 1 -name "*${file}*" -mtime ${MTIME} -exec rm -rf {} \; )
          then
             echo "Exit code: $?. Cleanup failed for ${file}"
-            mailx -s "WARNING: [${RUNNER}] Cleanup Failure Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Clean up of ${file} from ${FILE_PATH} has failed!
-EOF
+            SNS_NOTIF ${BACKUP_FAILURE} "CLEANUP" "${RUNNER}"
             exit 1
          fi
 
@@ -844,11 +833,7 @@ EOF
       echo "Number of matches in ${FILE_PATH} AFTER cleanup: ${count_after}"
    else
       echo "Cleanup canceled."
-      mailx -s "WARNING: [${RUNNER}] Cleanup Canceled Alert" ${stack_email} << EOF
--------ALERT-------
-RUNNER: ${RUNNER}
-Clean up of ${file} from ${FILE_PATH} was initiated then canceled by ${RUNNER}!
-EOF
+      SNS_NOTIF ${BACKUP_FAILURE} "CLEANUP" "${RUNNER}"
       break
    fi
 }
