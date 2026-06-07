@@ -24,38 +24,29 @@ SNS_NOTIF()
     local exit_code=$1
     local function=$2
     local RUNNER=$3
-	local profile="stack_prog_enoch"
+    local profile=${AWS_PROFILE_ENOCH}
     local sns_command="aws sns publish --topic-arn arn:aws:sns:us-east-1:524558748095:onprem-notif"
-
-    declare -A SUCCESS_MSG=(
-        [BACKUP_F_D]="File and directory backup completed successfully for ${RUNNER}."
-        [DISK_UTILIZATION]="Disk utilization check passed for ${RUNNER}."
-        [DATABASE_BACKUP]="Database backup completed successfully for ${RUNNER}."
-        [DATABASE_IMPORT]="Database import completed successfully for ${RUNNER}."
-        [LOCAL_MIGRATION]="Local migration completed successfully for ${RUNNER}."
-        [CLOUD_MIGRATION]="Cloud migration completed successfully for ${RUNNER}."
-        [CLEANUP]="Cleanup completed successfully for ${RUNNER}."
-    )
-
-    declare -A FAILURE_MSG=(
-        [BACKUP_F_D]="File and directory backup FAILED for ${RUNNER}"
-        [DISK_UTILIZATION]="Disk utilization check FAILED for ${RUNNER}"
-        [DATABASE_BACKUP]="Database backup FAILED for ${RUNNER}"
-        [DATABASE_IMPORT]="Database import FAILED for ${RUNNER}"
-        [LOCAL_MIGRATION]="Local migration FAILED for ${RUNNER}"
-        [CLOUD_MIGRATION]="Cloud migration FAILED for ${RUNNER}"
-        [CLEANUP]="Cleanup FAILED for ${RUNNER}. "
-    )
+    local status_msg
 
     if [[ $exit_code -gt 0 ]]; then
+        status_msg="FAILED"
         local subject="ALERT: [${RUNNER}] ${function} FAILED!"
-        local message="${FAILURE_MSG[$function]}"
     else
-        local subject="INFO: [${RUNNER}] ${function} completed successfully!"
-        local message="${SUCCESS_MSG[$function]}"
+        status_msg="passed / completed successfully"
+        local subject="INFO: [${RUNNER}] ${function} passed / completed successfully!"
     fi
 
-    ${sns_command} --profile $profile --subject "$subject" --message "$message at $(date)."
+    declare -A MSG=(
+        [BACKUP_F_D]="File and directory backup ${status_msg} for ${RUNNER}."
+        [DISK_UTILIZATION]="Disk utilization check ${status_msg} for ${RUNNER}."
+        [DATABASE_BACKUP]="Database backup ${status_msg} for ${RUNNER}."
+        [DATABASE_IMPORT]="Database import ${status_msg} for ${RUNNER}."
+        [LOCAL_MIGRATION]="Local migration ${status_msg} for ${RUNNER}."
+        [CLOUD_MIGRATION]="Cloud migration ${status_msg} for ${RUNNER}."
+        [CLEANUP]="Cleanup ${status_msg} for ${RUNNER}."
+    )
+
+    ${sns_command} --profile $profile --subject "$subject" --message "${MSG[$function]} at $(date)."
 }
 
 SCP()

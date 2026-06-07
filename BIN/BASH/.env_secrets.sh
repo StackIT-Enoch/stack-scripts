@@ -4,6 +4,7 @@
 # AWS
 export PEM_KEY="/home/oracle/scripts/practicedir_eno_jan26/BIN/BASH/stackcloud15_kp.pem"
 export AWS_SERV_USER="oracle"
+export AWS_PROFILE_ENOCH="stack_prog_enoch"
 # >> HERC
 export AWS_DB_USER="stack_temp"
 export AWS_DB_PASS="stackinc"
