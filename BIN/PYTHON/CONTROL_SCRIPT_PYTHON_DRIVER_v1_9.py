@@ -51,7 +51,7 @@ def prompts(function):
 
 	else:
 		print("Invalid function name. Exiting...")
-		exit(1)
+		sys.exit(1)
 
 # Check if function name and arguments are provided
 if len(sys.argv) < 2:
@@ -64,7 +64,7 @@ if len(sys.argv) < 2:
 		prompts(function)
 	else:
 		print("Exiting...")
-		exit(1)
+		sys.exit(1)
 
 # Check if function name is provided but no arguments
 elif sys.argv[1] in FUNCTIONS and len(sys.argv) == 2:
@@ -119,9 +119,9 @@ else:
 			print("Cannot find {} in FUNCTIONS. Exiting...".format(sys.argv[1]))
 			usage()
 			prompts(function)
-			exit(1)
+			sys.exit(1)
 
 	except Exception as e:
 		print("Error occurred while calling function {}!".format(function))
 		print("Error: {}".format(e))
-		exit(1)
+		sys.exit(1)
