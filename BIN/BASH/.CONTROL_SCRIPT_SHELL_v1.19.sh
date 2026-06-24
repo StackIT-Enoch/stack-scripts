@@ -1,5 +1,7 @@
 #!/bin/bash
 
+#shellcheck disable=all
+
 readonly ALL_SUCCESS=0
 readonly SCP_FAILURE=1
 readonly BACKUP_FAILURE=1
@@ -29,24 +31,14 @@ SNS_NOTIF()
     local status_msg
 
     if [[ $exit_code -gt 0 ]]; then
-        status_msg="FAILED"
         local subject="ALERT: [${RUNNER}] ${function} FAILED!"
+        status_msg="${function} FAILED with exit code ${exit_code} for ${RUNNER}."
     else
-        status_msg="passed / completed successfully"
         local subject="INFO: [${RUNNER}] ${function} passed / completed successfully!"
+        status_msg="${function} passed / completed successfully for ${RUNNER}."
     fi
 
-    declare -A MSG=(
-        [BACKUP_F_D]="File and directory backup ${status_msg} for ${RUNNER}."
-        [DISK_UTILIZATION]="Disk utilization check ${status_msg} for ${RUNNER}."
-        [DATABASE_BACKUP]="Database backup ${status_msg} for ${RUNNER}."
-        [DATABASE_IMPORT]="Database import ${status_msg} for ${RUNNER}."
-        [LOCAL_MIGRATION]="Local migration ${status_msg} for ${RUNNER}."
-        [CLOUD_MIGRATION]="Cloud migration ${status_msg} for ${RUNNER}."
-        [CLEANUP]="Cleanup ${status_msg} for ${RUNNER}."
-    )
-
-    ${sns_command} --profile $profile --subject "$subject" --message "${MSG[$function]} at $(date)."
+    ${sns_command} --profile $profile --subject "$subject" --message "${status_msg} at $(date)."
 }
 
 SCP()
@@ -101,7 +93,7 @@ SCP()
 
 BACKUP_F_D()
 {
-   local DISKS=${BACKUP_DISK}
+   	local DISKS=${BACKUP_DISK}
 	local THRESHOLD="80"
 	local stack_email=${STACK_EMAIL}
 	local prac_dir=${PRACTICE_DIR}

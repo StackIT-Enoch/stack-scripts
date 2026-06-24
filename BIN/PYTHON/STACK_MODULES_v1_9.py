@@ -1,9 +1,7 @@
 #!/usr/bin/python
 
-from datetime import datetime as dt
-import gzip
-import os
-import shutil
+import datetime as dt
+import gzip, os, shutil, sys
 
 ts=dt.now().strftime("%Y-%m-%d_%H-%M-%S")
 
@@ -11,6 +9,7 @@ def gzipp(a,b):
 	try:
 		if b == "zip":
 			print("Compressing {}...\n" .format(a))
+			
 			base,ext=os.path.splitext(a)
 			gzipp_file='{}_{}{}.gz'.format(base, ts, ext)
 			with open(a, 'rb') as f_in:
@@ -35,14 +34,14 @@ def gzipp(a,b):
 
 		else:
 			print("Invalid option. Use 'zip' to compress and 'unzip' to decompress.")
-			exit(1)
+			sys.exit(1)
 
 	except Exception as e:
 		if b == "zip":
 			print("Error occurred while compressing {}: {}".format(a, e))
 		elif b == "unzip":
 			print("Error occurred while decompressing {}: {}".format(a, e))
-		exit(1)
+		sys.exit(1)
 
 def backup_f_d(a,b):
 	print("Copying {} to {}...\n" .format(a,b))
